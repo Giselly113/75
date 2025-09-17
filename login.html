@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Login - Garimpatudo</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700&display=swap" rel="stylesheet"/>
+  <style>
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: #f4f4f4;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      margin: 0;
+    }
+    .container {
+      background: white;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      width: 100%;
+      max-width: 350px;
+      text-align: center;
+      position: relative;
+    }
+    h2 { margin-bottom: 20px; }
+    input {
+      width: 100%;
+      padding: 12px;
+      margin: 8px 0;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+    button {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      background: #10a2f7;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+    button:hover { background: #029ffa; }
+    .toggle {
+      margin-top: 15px;
+      font-size: 14px;
+      cursor: pointer;
+      color: #089df3;
+    }
+    /* Botão sair fixo */
+    #btn-logout {
+      position: fixed;
+      top: 15px;
+      right: 15px;
+      background: #ff4d4d;
+      color: white;
+      border: none;
+      padding: 10px 15px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: bold;
+      z-index: 999;
+      display: none; /* escondido até detectar login */
+    }
+  </style>
+</head>
+<body>
+  <button id="btn-logout">Sair</button>
+
+  <div class="container">
+    <h2 id="form-title">Login</h2>
+    <input type="text" id="nome" placeholder="Nome completo" style="display:none;">
+    <input type="email" id="email" placeholder="Email">
+    <input type="password" id="senha" placeholder="Senha">
+    <button id="btn-action">Entrar</button>
+    <div class="toggle" onclick="toggleForm()">Não tem conta? Cadastre-se</div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+    import { getFirestore, setDoc, doc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBKBfq3LVRX9CWchlx4Xl-1k03NxEjXhMU",
+      authDomain: "garimpatudo-c1d44.firebaseapp.com",
+      projectId: "garimpatudo-c1d44",
+      storageBucket: "garimpatudo-c1d44.appspot.com",
+      messagingSenderId: "1095541536253",
+      appId: "1:1095541536253:web:3ca5da84d0fff9fc9c1594"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    let isCadastro = false;
+
+    async function cadastrar() {
+      const nome = document.getElementById("nome").value;
+      const email = document.getElementById("email").value;
+      const senha = document.getElementById("senha").value;
+
+      try {
+        const userCredential = await createUserWithEmailAndPassword(auth, email, senha);
+        const user = userCredential.user;
+
+        // Salvar dados extras no Firestore
+        await setDoc(doc(db, "clientes", user.uid), {
+          nome: nome,
+          email: email,
+          criadoEm: new Date()
+        });
+
+        alert("✅ Conta criada com sucesso!");
+        window.location.href = "produtos.html"; 
+      } catch (error) {
+        alert("❌ Erro: " + error.message);
+      }
+    }
+
+    async function login() {
+      const email = document.getElementById("email").value;
+      const senha = document.getElementById("senha").value;
+
+      try {
+        await signInWithEmailAndPassword(auth, email, senha);
+        alert("✅ Login realizado!");
+        window.location.href = "index.html"; 
+      } catch (error) {
+        alert("❌ Erro: " + error.message);
+      }
+    }
+
+    document.getElementById("btn-action").addEventListener("click", () => {
+      if (isCadastro) cadastrar();
+      else login();
+    });
+
+    window.toggleForm = function() {
+      isCadastro = !isCadastro;
+      document.getElementById("form-title").innerText = isCadastro ? "Cadastro" : "Login";
+      document.getElementById("btn-action").innerText = isCadastro ? "Cadastrar" : "Entrar";
+      document.getElementById("nome").style.display = isCadastro ? "block" : "none";
+      document.querySelector(".toggle").innerText = isCadastro ? "Já tem conta? Faça login" : "Não tem conta? Cadastre-se";
+    }
+
+    // 🔒 Detecta se está logado para mostrar botão sair
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        document.getElementById("btn-logout").style.display = "block";
+      } else {
+        document.getElementById("btn-logout").style.display = "none";
+      }
+    });
+
+    // 👋 Botão sair
+    document.getElementById("btn-logout").addEventListener("click", async () => {
+      try {
+        await signOut(auth);
+        alert("Você saiu da conta.");
+      } catch (error) {
+        alert("❌ Erro ao sair: " + error.message);
+      }
+    });
+  </script>
+</body>
+</html>
